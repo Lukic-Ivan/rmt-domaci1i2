@@ -54,10 +54,10 @@ public class PrijavaServis {
     }
 
     public synchronized Prijava prijavi(String ime, String prezime, String jmbg, String email,
-            int idTrke, String majica, String paket) throws MaratonException, IOException {
+            int idTrke, String majica, String paket) throws IOException {
         Gradjanin g = gradjaninRepository.nadji(jmbg, ime, prezime);
         if (g == null) {
-            throw new MaratonException("Ime i prezime ne odgovaraju unetom JMBG-u.");
+            throw new IllegalArgumentException("Ime i prezime ne odgovaraju unetom JMBG-u.");
         }
         Prijava nova = new Prijava(prijavaRepository.sledeciStartniBroj(), g.getIme(), g.getPrezime(), jmbg,
                 email, idTrke, majica, LocalDateTime.now().withNano(0), paket, false);
@@ -66,24 +66,24 @@ public class PrijavaServis {
         return nova;
     }
 
-    private void proveriPravila(Prijava prijava) throws MaratonException, IOException {
+    private void proveriPravila(Prijava prijava) throws IOException {
         Trka trka = trkaRepository.nadji(prijava.getIdTrke());
         if (trka == null) {
-            throw new MaratonException("Trka ne postoji.");
+            throw new IllegalArgumentException("Trka ne postoji.");
         }
         if (prijaveZatvorene(trka)) {
-            throw new MaratonException("Prijave za ovu trku su zatvorene (" + SATI_PRE_STARTA + "h pre starta).");
+            throw new IllegalArgumentException("Prijave za ovu trku su zatvorene (" + SATI_PRE_STARTA + "h pre starta).");
         }
         for (Prijava p : vratiPrijave(prijava.getJmbg())) {
             if (!p.isOtkazana() && p.getStartniBroj() != prijava.getStartniBroj()) {
                 Trka druga = trkaRepository.nadji(p.getIdTrke());
                 if (istiDan(druga, trka)) {
-                    throw new MaratonException("Vec imate prijavu za taj dan: " + druga.getNaziv() + ".");
+                    throw new IllegalArgumentException("Vec imate prijavu za taj dan: " + druga.getNaziv() + ".");
                 }
             }
         }
         if (preostalaMesta(trka, prijava.getPaket()) <= 0) {
-            throw new MaratonException("Nema vise slobodnih mesta za ovu trku i paket.");
+            throw new IllegalArgumentException("Nema vise slobodnih mesta za ovu trku i paket.");
         }
     }
 
@@ -107,20 +107,20 @@ public class PrijavaServis {
         return rezultat;
     }
 
-    public synchronized Prijava nadjiZaIzmenu(int startniBroj, String jmbg) throws MaratonException, IOException {
+    public synchronized Prijava nadjiZaIzmenu(int startniBroj, String jmbg) throws IOException {
         for (Prijava p : vratiPrijave(jmbg)) {
             if (p.getStartniBroj() == startniBroj && !p.isOtkazana()) {
                 if (prijaveZatvorene(trkaRepository.nadji(p.getIdTrke()))) {
-                    throw new MaratonException("Prijava vise ne moze da se menja (" + SATI_PRE_STARTA + "h pre starta).");
+                    throw new IllegalArgumentException("Prijava vise ne moze da se menja (" + SATI_PRE_STARTA + "h pre starta).");
                 }
                 return p;
             }
         }
-        throw new MaratonException("Nemate aktivnu prijavu sa tim startnim brojem.");
+        throw new IllegalArgumentException("Nemate aktivnu prijavu sa tim startnim brojem.");
     }
 
     public synchronized Prijava izmeni(int startniBroj, String jmbg, int idTrke, String majica)
-            throws MaratonException, IOException {
+            throws IOException {
         Prijava p = nadjiZaIzmenu(startniBroj, jmbg);
         boolean novaTrka = p.getIdTrke() != idTrke;
         p.setIdTrke(idTrke);
@@ -132,7 +132,7 @@ public class PrijavaServis {
         return p;
     }
 
-    public synchronized void otkazi(int startniBroj, String jmbg) throws MaratonException, IOException {
+    public synchronized void otkazi(int startniBroj, String jmbg) throws IOException {
         Prijava p = nadjiZaIzmenu(startniBroj, jmbg);
         p.setOtkazana(true);
         prijavaRepository.izmeni(p);

@@ -13,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import servis.KorisnikServis;
-import servis.MaratonException;
 import servis.PrijavaServis;
 import util.Validacija;
 
@@ -51,24 +50,23 @@ public class KlijentNit extends Thread {
         System.out.println("Klijent otisao: " + soket.getRemoteSocketAddress());
     }
 
-    private void obradiIzbor() throws PrekidVezeException {
+    private void obradiIzbor() throws IOException {
         try {
             if (korisnik == null) {
                 meniGosta();
             } else {
                 meniKorisnika();
             }
-        } catch (PrekidVezeException ex) {
-            throw ex;
-        } catch (MaratonException ex) {
-            izlaz.println("Nije uspelo: " + ex.getMessage());
         } catch (IOException ex) {
             System.out.println("Greska sa podacima: " + ex.getMessage());
             izlaz.println("Greska na serveru, pokusajte kasnije.");
+            throw ex;
+        } catch (IllegalArgumentException ex) {
+            izlaz.println("Nije uspelo: " + ex.getMessage());
         }
     }
 
-    private void meniGosta() throws IOException, MaratonException {
+    private void meniGosta() throws IOException {
         izlaz.println("");
         izlaz.println("1. Broj preostalih mesta");
         izlaz.println("2. Prijava na trku");
@@ -100,7 +98,7 @@ public class KlijentNit extends Thread {
         }
     }
 
-    private void meniKorisnika() throws IOException, MaratonException {
+    private void meniKorisnika() throws IOException {
         izlaz.println("");
         izlaz.println("Korisnik: " + korisnik.getUsername());
         izlaz.println("1. Broj preostalih mesta");
@@ -156,7 +154,7 @@ public class KlijentNit extends Thread {
         }
     }
 
-    private void prijavaGosta() throws IOException, MaratonException {
+    private void prijavaGosta() throws IOException {
         izlaz.println("Prazan unos prekida prijavu.");
         String ime = procitajObavezno("Ime:");
         String prezime = procitajObavezno("Prezime:");
@@ -169,7 +167,7 @@ public class KlijentNit extends Thread {
         posaljiPotvrdu(p);
     }
 
-    private void prijavaKorisnika() throws IOException, MaratonException {
+    private void prijavaKorisnika() throws IOException {
         izlaz.println("Prazan unos prekida prijavu.");
         int idTrke = unesiTrku();
         String majica = unesiMajicu();
@@ -180,7 +178,7 @@ public class KlijentNit extends Thread {
         posaljiPotvrdu(p);
     }
 
-    private void pregledGosta() throws IOException, MaratonException {
+    private void pregledGosta() throws IOException {
         String jmbg = unesiJmbg();
         String email = unesiEmail();
         prikaziPrijave(prijavaServis.vratiPrijave(jmbg, email));
@@ -198,7 +196,7 @@ public class KlijentNit extends Thread {
         }
     }
 
-    private void registracija() throws IOException, MaratonException {
+    private void registracija() throws IOException {
         izlaz.println("Prazan unos prekida registraciju.");
         String username = unesi("Korisnicko ime:", "[A-Za-z0-9_]{3,20}",
                 "Dozvoljena su slova, cifre i _, od 3 do 20 znakova.");
@@ -211,14 +209,14 @@ public class KlijentNit extends Thread {
         izlaz.println("Registracija je uspesna. Sada se mozete ulogovati.");
     }
 
-    private void login() throws IOException, MaratonException {
+    private void login() throws IOException {
         String username = procitajObavezno("Korisnicko ime:");
         String sifra = procitajObavezno("Sifra:");
         korisnik = korisnikServis.login(username, sifra);
         izlaz.println("Uspesan login.");
     }
 
-    private void izmenaPrijave() throws IOException, MaratonException {
+    private void izmenaPrijave() throws IOException {
         prikaziPrijave(prijavaServis.vratiPrijave(korisnik.getJmbg()));
         izlaz.println("Prazan unos prekida izmenu.");
         int startniBroj = unesiBroj("Startni broj prijave:");
@@ -231,7 +229,7 @@ public class KlijentNit extends Thread {
         posaljiPotvrdu(p);
     }
 
-    private void otkazivanjePrijave() throws IOException, MaratonException {
+    private void otkazivanjePrijave() throws IOException {
         prikaziPrijave(prijavaServis.vratiPrijave(korisnik.getJmbg()));
         izlaz.println("Prazan unos prekida otkazivanje.");
         int startniBroj = unesiBroj("Startni broj prijave:");
@@ -261,30 +259,25 @@ public class KlijentNit extends Thread {
         izlaz.println("KRAJ_FAJLA");
     }
 
-    private String procitaj(String poruka) throws PrekidVezeException {
+    private String procitaj(String poruka) throws IOException {
         izlaz.println(poruka);
         izlaz.println("UNOS");
-        String linija;
-        try {
-            linija = ulaz.readLine();
-        } catch (IOException ex) {
-            throw new PrekidVezeException(ex.getMessage());
-        }
+        String linija = ulaz.readLine();
         if (linija == null) {
-            throw new PrekidVezeException("klijent je zatvorio vezu");
+            throw new IOException("klijent je zatvorio vezu");
         }
         return linija.trim();
     }
 
-    private String procitajObavezno(String poruka) throws PrekidVezeException, MaratonException {
+    private String procitajObavezno(String poruka) throws IOException {
         String unos = procitaj(poruka);
         if (unos.isEmpty()) {
-            throw new MaratonException("Unos je prekinut.");
+            throw new IllegalArgumentException("Unos je prekinut.");
         }
         return unos;
     }
 
-    private String unesi(String poruka, String izraz, String greska) throws IOException, MaratonException {
+    private String unesi(String poruka, String izraz, String greska) throws IOException {
         String unos = procitajObavezno(poruka);
         while (!unos.matches(izraz)) {
             izlaz.println(greska);
@@ -293,7 +286,7 @@ public class KlijentNit extends Thread {
         return unos;
     }
 
-    private String unesiJmbg() throws IOException, MaratonException {
+    private String unesiJmbg() throws IOException {
         String jmbg = procitajObavezno("JMBG:");
         while (!Validacija.ispravanJmbg(jmbg)) {
             izlaz.println("JMBG nije ispravan.");
@@ -302,7 +295,7 @@ public class KlijentNit extends Thread {
         return jmbg;
     }
 
-    private String unesiEmail() throws IOException, MaratonException {
+    private String unesiEmail() throws IOException {
         String email = procitajObavezno("E-mail:");
         while (!Validacija.ispravanEmail(email)) {
             izlaz.println("E-mail nije ispravan.");
@@ -311,7 +304,7 @@ public class KlijentNit extends Thread {
         return email;
     }
 
-    private int unesiTrku() throws IOException, MaratonException {
+    private int unesiTrku() throws IOException {
         prikaziMesta();
         int broj = unesiBroj("Broj trke:");
         while (prijavaServis.nadjiTrku(broj) == null) {
@@ -321,11 +314,11 @@ public class KlijentNit extends Thread {
         return broj;
     }
 
-    private String unesiMajicu() throws IOException, MaratonException {
+    private String unesiMajicu() throws IOException {
         return unesi("Velicina majice (S, M, L, XL):", "(?i)S|M|L|XL", "Unesite S, M, L ili XL.").toUpperCase();
     }
 
-    private String unesiPaket() throws IOException, MaratonException {
+    private String unesiPaket() throws IOException {
         String broj = unesi("Startni paket (1 - obican, 2 - VIP):", "1|2", "Unesite 1 ili 2.");
         if (broj.equals("2")) {
             return Prijava.VIP;
@@ -333,7 +326,7 @@ public class KlijentNit extends Thread {
         return Prijava.OBICAN;
     }
 
-    private int unesiBroj(String poruka) throws IOException, MaratonException {
+    private int unesiBroj(String poruka) throws IOException {
         return Integer.parseInt(unesi(poruka, "[0-9]{1,6}", "Unesite broj."));
     }
 }

@@ -17,30 +17,30 @@ public class KorisnikServis {
     }
 
     public synchronized void registruj(String username, String sifra, String ime, String prezime,
-            String jmbg, String email) throws MaratonException, IOException {
+            String jmbg, String email) throws IOException {
         Gradjanin g = gradjaninRepository.nadji(jmbg, ime, prezime);
         if (g == null) {
-            throw new MaratonException("Ime i prezime ne odgovaraju unetom JMBG-u.");
+            throw new IllegalArgumentException("Ime i prezime ne odgovaraju unetom JMBG-u.");
         }
         for (Korisnik k : korisnikRepository.vratiSve()) {
             if (k.getUsername().equalsIgnoreCase(username)) {
-                throw new MaratonException("Korisnicko ime je zauzeto.");
+                throw new IllegalArgumentException("Korisnicko ime je zauzeto.");
             }
             if (k.getJmbg().equals(jmbg)) {
-                throw new MaratonException("Vec postoji korisnik sa tim JMBG-om.");
+                throw new IllegalArgumentException("Vec postoji korisnik sa tim JMBG-om.");
             }
         }
         korisnikRepository.dodaj(new Korisnik(username, Hes.izracunaj(username, sifra),
                 g.getIme(), g.getPrezime(), jmbg, email));
     }
 
-    public synchronized Korisnik login(String username, String sifra) throws MaratonException, IOException {
+    public synchronized Korisnik login(String username, String sifra) throws IOException {
         for (Korisnik k : korisnikRepository.vratiSve()) {
             if (k.getUsername().equalsIgnoreCase(username)
                     && k.getSifra().equals(Hes.izracunaj(username, sifra))) {
                 return k;
             }
         }
-        throw new MaratonException("Pogresno korisnicko ime ili sifra.");
+        throw new IllegalArgumentException("Pogresno korisnicko ime ili sifra.");
     }
 }
