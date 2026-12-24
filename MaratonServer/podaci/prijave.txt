@@ -1,0 +1,5 @@
+1;Marko;Markovic;1203990710017;test@gmail.com;2;S;2026-12-22T22:50:08;OBICAN;otkazana
+2;Marko;Markovic;1203990710017;test@test.com;1;M;2026-12-24T16:16:56;OBICAN;aktivna
+3;Vuk;Vukovic;0505000710045;prr@gmail.com;1;XL;2026-12-24T16:17:35;OBICAN;aktivna
+4;Luka;Lukovic;1402995710018;test@test.com;1;XL;2026-12-24T16:19:36;VIP;aktivna
+5;Luka;Lukovic;1402995710018;test@test.com;3;XL;2026-12-24T16:21:16;OBICAN;aktivna
